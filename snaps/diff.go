@@ -214,7 +214,7 @@ footer contains the relative path of snapshot
 
 	e.g. at ../__snapshots__/example_test.snap:25
 */
-func buildDiffReport(inserted, deleted int, diff, name string, line int) string {
+func buildDiffReport(inserted, deleted int, diff, name string, line int, paths []string) string {
 	if diff == "" {
 		return ""
 	}
@@ -226,6 +226,18 @@ func buildDiffReport(inserted, deleted int, diff, name string, line int) string 
 	s.WriteByte('\n')
 	colors.FprintDelete(&s, fmt.Sprintf("Snapshot %s- %d\n", dPadding, deleted))
 	colors.FprintInsert(&s, fmt.Sprintf("Received %s+ %d\n", iPadding, inserted))
+	if len(paths) == 1 {
+		colors.Fprint(&s, colors.Dim, "Path: "+paths[0]+"\n")
+	} else if len(paths) > 1 {
+		colors.Fprint(
+			&s,
+			colors.Dim,
+			"Paths:\n  "+strings.Join(paths[:min(10, len(paths))], "\n  ")+"\n",
+		)
+	}
+	if len(paths) > 10 {
+		colors.Fprint(&s, colors.Dim, fmt.Sprintf("... and %d more\n", len(paths)-10))
+	}
 	s.WriteByte('\n')
 
 	s.WriteString(diff)
@@ -243,10 +255,13 @@ func prettyDiff(expected, received, name string, line int) string {
 		return ""
 	}
 	differ := getUnifiedDiff
+	var paths []string
 	if shouldPrintHighlights(expected, received) {
 		differ = singlelineDiff
+	} else {
+		paths = differingJSONPaths(expected, received)
 	}
 
 	diff, i, d := differ(expected, received)
-	return buildDiffReport(i, d, diff, name, line)
+	return buildDiffReport(i, d, diff, name, line, paths)
 }
