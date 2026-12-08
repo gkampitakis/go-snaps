@@ -1,12 +1,23 @@
 package snaps
 
 import (
+	"os"
 	"strings"
 	"testing"
 
 	"github.com/gkampitakis/go-snaps/internal/colors"
 	"github.com/gkampitakis/go-snaps/internal/test"
 )
+
+func TestMain(m *testing.M) {
+	previousNoColor := colors.NOCOLOR
+	colors.NOCOLOR = false
+
+	code := m.Run()
+
+	colors.NOCOLOR = previousNoColor
+	os.Exit(code)
+}
 
 var a = `Proin justo libero, pellentesque sit amet scelerisque ut, sollicitudin non tortor. 
 		Sed velit elit, accumsan sed porttitor nec, elementum quis sapien. 
