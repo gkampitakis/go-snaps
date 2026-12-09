@@ -133,6 +133,10 @@ func TestJSON(t *testing.T) {
 
 JSON will be saved in snapshot in pretty format for more readability and deterministic diffs.
 
+Unified JSON diffs list up to 10 differing paths for `match.Any`, such as `items.#.id`.
+Array indices use `#` where supported; keys are escaped. Root and unsupported paths are omitted.
+Single-line highlighted diffs remain unchanged.
+
 ## MatchStandaloneJSON
 
 `MatchStandaloneJSON` will create snapshots on separate files as opposed to `MatchJSON` which adds multiple snapshots inside the same file.

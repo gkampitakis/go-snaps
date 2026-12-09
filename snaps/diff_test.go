@@ -78,6 +78,49 @@ func TestStringUtils(t *testing.T) {
 	})
 }
 
+func TestJSONDiffPaths(t *testing.T) {
+	previous := colors.NOCOLOR
+	t.Cleanup(func() { colors.NOCOLOR = previous })
+	colors.NOCOLOR = true
+	expected, received := "{\n  \"a\": 1\n}", "{\n  \"a\": 2\n}"
+	report := prettyDiff(expected, received, "", -1)
+	test.Contains(t, report, "+ Received + 1\nPath: a\n\n")
+	for _, pair := range [][2]string{
+		{"a: 1", "a: 2"},
+		{"plain\ntext", "other\ntext"},
+		{"{", "{}"},
+		{"null\n", "true\n"},
+		{"[\n1]", "[\n2]"},
+		{"[\n1]", "[\n1,2]"},
+	} {
+		diff, i, d := getUnifiedDiff(pair[0], pair[1])
+		test.Equal(
+			t,
+			buildDiffReport(i, d, diff, "", -1, nil),
+			prettyDiff(pair[0], pair[1], "", -1),
+		)
+	}
+	expected = `{"a":1,"b":1,"c":1,"d":1,"e":1,"f":1,"g":1,"h":1,"i":1,"j":1,"k":1,"l":1}`
+	received = strings.ReplaceAll(expected, ":1", ":2")
+	test.Equal(t, 12, len(differingJSONPaths(expected, received)))
+	report = prettyDiff(expected, received, "", -1)
+	test.Contains(
+		t,
+		report,
+		"Paths:\n  a\n  b\n  c\n  d\n  e\n  f\n  g\n  h\n  i\n  j\n... and 2 more\n\n",
+	)
+	test.False(t, strings.Contains(report, "\n  k\n"))
+	colors.NOCOLOR = false
+	test.Contains(
+		t,
+		prettyDiff("{\n\"a\":1}", "{\n\"a\":2}", "", -1),
+		colors.Sprint(colors.Dim, "Path: a\n"),
+	)
+	expected, received = `{"a":1}`, `{"a":2}`
+	diff, i, d := singlelineDiff(expected, received)
+	test.Equal(t, buildDiffReport(i, d, diff, "", -1, nil), prettyDiff(expected, received, "", -1))
+}
+
 func TestDiff(t *testing.T) {
 	t.Run("should return empty string if no diffs", func(t *testing.T) {
 		t.Run("single line", func(t *testing.T) {
@@ -103,16 +146,16 @@ func TestDiff(t *testing.T) {
 	})
 
 	t.Run("should build diff report consistently", func(t *testing.T) {
-		MatchSnapshot(t, buildDiffReport(10000, 20, "mock-diff", "snap/path", 10))
-		MatchSnapshot(t, buildDiffReport(20, 10000, "mock-diff", "snap/path", 20))
+		MatchSnapshot(t, buildDiffReport(10000, 20, "mock-diff", "snap/path", 10, nil))
+		MatchSnapshot(t, buildDiffReport(20, 10000, "mock-diff", "snap/path", 20, nil))
 	})
 
 	t.Run("should not print diff report if no diffs", func(t *testing.T) {
-		test.Equal(t, "", buildDiffReport(0, 0, "", "", -1))
+		test.Equal(t, "", buildDiffReport(0, 0, "", "", -1, nil))
 	})
 
 	t.Run("should not print snapshot line if not provided", func(t *testing.T) {
-		MatchSnapshot(t, buildDiffReport(10, 2, "there is a diff here", "", -1))
+		MatchSnapshot(t, buildDiffReport(10, 2, "there is a diff here", "", -1, nil))
 	})
 
 	t.Run("with color", func(t *testing.T) {
