@@ -2,6 +2,9 @@ package snaps
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/gkampitakis/go-snaps/internal/test"
@@ -60,6 +63,109 @@ func TestMatchInlineSnapshot(t *testing.T) {
 
 		test.Equal(t, 1, testEvents.items[erred])
 	})
+}
+
+func TestUpsertInlineSnapshotSeveralCallsOnOneLine(t *testing.T) {
+	const source = `package inline
+
+import "testing"
+
+func TestCalls(t *testing.T) {
+	snaps.MatchInlineSnapshot(t, "first", nil); snaps.MatchInlineSnapshot(t, "second", nil)
+}
+`
+
+	filename := filepath.Join(t.TempDir(), "inline_test.go")
+	if err := os.WriteFile(filename, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := registerInlineCallIdx(filename); err != nil {
+		t.Fatal(err)
+	}
+
+	// both calls sit on line 6, so the second update must not land on the first call
+	const line = 6
+	if err := upsertInlineSnapshot(filename, line, "first", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := upsertInlineSnapshot(filename, line, "second", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	content := readFileString(t, filename)
+	if !strings.Contains(content, `"first", snaps.Inline("first")`) {
+		t.Fatalf("first call should record its own snapshot, got:\n%s", content)
+	}
+
+	if !strings.Contains(content, `"second", snaps.Inline("second")`) {
+		t.Fatalf("second call should record its own snapshot, got:\n%s", content)
+	}
+
+	// a test running again in the same process starts from its first call
+	inlineSnapshotLineMapping.ResetOccurrences(filename, line)
+
+	if err := upsertInlineSnapshot(filename, line, "first again", Inline("first")); err != nil {
+		t.Fatal(err)
+	}
+
+	content = readFileString(t, filename)
+	if !strings.Contains(content, `"first", snaps.Inline("first again")`) {
+		t.Fatalf("first call should be updated again, got:\n%s", content)
+	}
+
+	if !strings.Contains(content, `"second", snaps.Inline("second")`) {
+		t.Fatalf("second call should be left alone, got:\n%s", content)
+	}
+}
+
+func TestUpsertInlineSnapshotSeveralCallsOnOneLineRefusesToGuess(t *testing.T) {
+	const source = `package inline
+
+import "testing"
+
+func TestCalls(t *testing.T) {
+	snaps.MatchInlineSnapshot(t, "first", nil); snaps.MatchInlineSnapshot(t, "second", nil)
+}
+`
+
+	filename := filepath.Join(t.TempDir(), "inline_test.go")
+	if err := os.WriteFile(filename, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := registerInlineCallIdx(filename); err != nil {
+		t.Fatal(err)
+	}
+
+	// the call holding "second" is asked for the snapshot of "first", which means
+	// the updates did not line up with the calls; that must fail rather than write
+	const line = 6
+	if err := upsertInlineSnapshot(filename, line, "first", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := upsertInlineSnapshot(filename, line, "second", nil); err != nil {
+		t.Fatal(err)
+	}
+
+	inlineSnapshotLineMapping.ResetOccurrences(filename, line)
+
+	if err := upsertInlineSnapshot(filename, line, "first", Inline("second")); err == nil {
+		t.Fatal("expected an error for a call that does not hold the given snapshot")
+	}
+}
+
+func readFileString(t *testing.T, filename string) string {
+	t.Helper()
+
+	content, err := os.ReadFile(filename)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return string(content)
 }
 
 func TestGetInlineStringValue(t *testing.T) {

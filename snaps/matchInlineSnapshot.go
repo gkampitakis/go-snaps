@@ -18,6 +18,9 @@ import (
 type inlineSnapshotsLineMapping struct {
 	// this map keeps a file inlineSnapshot call lines
 	mapping map[string][]int
+	// occurrences counts the calls a line has already updated, so that several
+	// calls sharing a line can be told apart
+	occurrences map[string]map[int]int
 	sync.RWMutex
 }
 
@@ -52,12 +55,38 @@ func (i *inlineSnapshotsLineMapping) GetLine(file string, index int) int {
 	return line
 }
 
+// NextOccurrence returns how many calls the line has already updated and counts
+// this one.
+func (i *inlineSnapshotsLineMapping) NextOccurrence(file string, line int) int {
+	i.Lock()
+	defer i.Unlock()
+
+	if i.occurrences[file] == nil {
+		i.occurrences[file] = make(map[int]int)
+	}
+
+	occurrence := i.occurrences[file][line]
+	i.occurrences[file][line] = occurrence + 1
+
+	return occurrence
+}
+
+// ResetOccurrences forgets the calls a line has updated, so that a test running
+// again in the same process starts from its first call.
+func (i *inlineSnapshotsLineMapping) ResetOccurrences(file string, line int) {
+	i.Lock()
+	defer i.Unlock()
+
+	delete(i.occurrences[file], line)
+}
+
 type inlineSnapshot *string
 
 var (
 	inlineSnapshotLineMapping = inlineSnapshotsLineMapping{
-		mapping: make(map[string][]int),
-		RWMutex: sync.RWMutex{},
+		mapping:     make(map[string][]int),
+		occurrences: make(map[string]map[int]int),
+		RWMutex:     sync.RWMutex{},
 	}
 	errLocateCall = errors.New("cannot locate MatchInlineSnapshot call")
 )
@@ -114,6 +143,10 @@ func matchInlineSnapshot(c *Config, t testingT, received any, inlineSnap inlineS
 	snapshot := c.takeInlineSnapshot(received)
 	filename, line := baseCaller(1)
 
+	// a test can run more than once in a process, with -count, so the calls
+	// sharing a line start over with each test
+	t.Cleanup(func() { inlineSnapshotLineMapping.ResetOccurrences(filename, line) })
+
 	// we should only register call positions if we are modifying the file and the file hasn't been registered yet.
 	if (inlineSnap == nil || shouldUpdate(c.update)) &&
 		inlineSnapshotLineMapping.AddFileIfNotExists(filename) {
@@ -126,31 +159,38 @@ func matchInlineSnapshot(c *Config, t testingT, received any, inlineSnap inlineS
 	compareAndStore(c, t, snapshot, inlineStore{filename, line, inlineSnap}, false)
 }
 
-func upsertInlineSnapshot(filename string, callerLine int, snapshot string) error {
-	inlineSnapshotIdx := 0
-	traverseError := errLocateCall
-
+func upsertInlineSnapshot(filename string, callerLine int, snapshot string, prev inlineSnapshot) error {
 	fset, astFile, err := parseFileAst(filename)
 	if err != nil {
 		return err
 	}
 
-	traverseMatchInlineSnapshotAst(astFile, func(ce *ast.CallExpr) bool {
-		if line := inlineSnapshotLineMapping.GetLine(filename, inlineSnapshotIdx); line == callerLine {
-			ce.Args[2] = createInlineArgument(snapshot)
+	calls := inlineCallsOnLine(astFile, fset, filename, callerLine)
+	if len(calls) == 0 {
+		return errLocateCall
+	}
 
-			// reset error as we found the caller
-			traverseError = nil
-			return false
+	target := calls[0]
+	// Several calls can share a line, and the caller position is only a line, so
+	// take the call matching how many calls the line has already updated. A line
+	// holding a single call, as nearly all of them do, keeps targeting that call
+	// however many times it runs.
+	if len(calls) > 1 {
+		occurrence := inlineSnapshotLineMapping.NextOccurrence(filename, callerLine)
+		if occurrence >= len(calls) {
+			return errLocateCall
 		}
 
-		inlineSnapshotIdx++
-		// continue searching
-		return true
-	})
-	if traverseError != nil {
-		return traverseError
+		target = calls[occurrence]
+
+		// Never overwrite a call that does not hold the value the caller passed,
+		// the update would record a snapshot that was never received.
+		if !inlineArgMatches(target.Args[2], prev) {
+			return errLocateCall
+		}
 	}
+
+	target.Args[2] = createInlineArgument(snapshot)
 
 	// Validate AST before writing
 	var buf strings.Builder
@@ -173,6 +213,57 @@ func upsertInlineSnapshot(filename string, callerLine int, snapshot string) erro
 	}
 
 	return nil
+}
+
+// inlineCallsOnLine returns the MatchInlineSnapshot calls a line holds, in
+// source order.
+func inlineCallsOnLine(astFile *ast.File, fset *token.FileSet, filename string, line int) []*ast.CallExpr {
+	var calls []*ast.CallExpr
+	index := 0
+
+	traverseMatchInlineSnapshotAst(astFile, func(ce *ast.CallExpr) bool {
+		if inlineSnapshotLineMapping.GetLine(filename, index) == line {
+			calls = append(calls, ce)
+		}
+
+		index++
+
+		return true
+	})
+
+	return calls
+}
+
+// inlineArgMatches reports whether a call already holds the snapshot the caller
+// passed, which is nil until the call records one.
+func inlineArgMatches(arg ast.Expr, prev inlineSnapshot) bool {
+	if prev == nil {
+		ident, ok := arg.(*ast.Ident)
+
+		return ok && ident.Name == "nil"
+	}
+
+	call, ok := arg.(*ast.CallExpr)
+	if !ok || len(call.Args) != 1 {
+		return false
+	}
+
+	selector, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || selector.Sel.Name != "Inline" {
+		return false
+	}
+
+	literal, ok := call.Args[0].(*ast.BasicLit)
+	if !ok {
+		return false
+	}
+
+	value, err := strconv.Unquote(literal.Value)
+	if err != nil {
+		return false
+	}
+
+	return value == *prev
 }
 
 func (c *Config) takeInlineSnapshot(received any) string {
