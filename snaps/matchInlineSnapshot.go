@@ -165,7 +165,7 @@ func upsertInlineSnapshot(filename string, callerLine int, snapshot string, prev
 		return err
 	}
 
-	calls := inlineCallsOnLine(astFile, fset, filename, callerLine)
+	calls := inlineCallsOnLine(astFile, filename, callerLine)
 	if len(calls) == 0 {
 		return errLocateCall
 	}
@@ -217,7 +217,7 @@ func upsertInlineSnapshot(filename string, callerLine int, snapshot string, prev
 
 // inlineCallsOnLine returns the MatchInlineSnapshot calls a line holds, in
 // source order.
-func inlineCallsOnLine(astFile *ast.File, fset *token.FileSet, filename string, line int) []*ast.CallExpr {
+func inlineCallsOnLine(astFile *ast.File, filename string, line int) []*ast.CallExpr {
 	var calls []*ast.CallExpr
 	index := 0
 
