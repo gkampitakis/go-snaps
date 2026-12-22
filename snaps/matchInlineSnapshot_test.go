@@ -2,6 +2,7 @@ package snaps
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/gkampitakis/go-snaps/internal/test"
@@ -96,7 +97,7 @@ func TestGetInlineStringValue(t *testing.T) {
 		{
 			name:     "string with special characters",
 			input:    "special chars: \t\n\r",
-			expected: "`special chars: \t\n\r`",
+			expected: `"special chars: \t\n\r"`,
 		},
 		{
 			name:     "empty string",
@@ -106,12 +107,12 @@ func TestGetInlineStringValue(t *testing.T) {
 		{
 			name:     "string with both backticks and newlines",
 			input:    "code: `test`\nline2",
-			expected: "`code: `test`\nline2`",
+			expected: "\"code: `test`\\nline2\"",
 		},
 		{
 			name:     "string with both backticks and double quotes",
 			input:    "mixed: `backtick` and \"quote\"",
-			expected: "`mixed: `backtick` and \"quote\"`",
+			expected: "\"mixed: `backtick` and \\\"quote\\\"\"",
 		},
 		{
 			name:     "string with backslashes",
@@ -126,7 +127,7 @@ func TestGetInlineStringValue(t *testing.T) {
 		{
 			name:     "string with windows line endings",
 			input:    "line1\r\nline2",
-			expected: "`line1\r\nline2`",
+			expected: `"line1\r\nline2"`,
 		},
 		{
 			name:     "string starting with quote",
@@ -151,7 +152,7 @@ func TestGetInlineStringValue(t *testing.T) {
 		{
 			name:     "string with carriage return only",
 			input:    "line1\rline2",
-			expected: "`line1\rline2`",
+			expected: `"line1\rline2"`,
 		},
 	}
 
@@ -159,6 +160,10 @@ func TestGetInlineStringValue(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := getInlineStringValue(tt.input)
 			test.Equal(t, tt.expected, got)
+
+			unquoted, err := strconv.Unquote(got)
+			test.NoError(t, err)
+			test.Equal(t, tt.input, unquoted)
 		})
 	}
 }

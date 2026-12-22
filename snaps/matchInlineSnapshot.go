@@ -217,7 +217,8 @@ func createInlineArgument(s string) ast.Expr {
 }
 
 func getInlineStringValue(s string) string {
-	if strconv.Quote(s) != `"`+s+`"` {
+	// a raw string can't contain a backtick, and Go drops carriage returns from it
+	if strconv.Quote(s) != `"`+s+`"` && !strings.ContainsAny(s, "`\r") {
 		return fmt.Sprintf("`%s`", s)
 	}
 
