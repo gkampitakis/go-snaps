@@ -39,7 +39,8 @@ type syncRegistry struct {
 	running map[string]map[string]int
 	cleanup map[string]map[string]int
 
-	labeled map[string]string
+	// map[snap path]: map[test id without label]: <test id with label>
+	labeled map[string]map[string]string
 
 	sync.Mutex
 }
@@ -52,6 +53,7 @@ func (s *syncRegistry) getTestID(snapPath, testName, label string) string {
 	if _, exists := s.running[snapPath]; !exists {
 		s.running[snapPath] = make(map[string]int)
 		s.cleanup[snapPath] = make(map[string]int)
+		s.labeled[snapPath] = make(map[string]string)
 	}
 
 	s.running[snapPath][testName]++
@@ -65,7 +67,7 @@ func (s *syncRegistry) getTestID(snapPath, testName, label string) string {
 	}
 
 	testIdWithLabel := testIdWithoutLabel + label
-	s.labeled[testIdWithoutLabel] = testIdWithLabel
+	s.labeled[snapPath][testIdWithoutLabel] = testIdWithLabel
 
 	s.Unlock()
 
@@ -83,7 +85,7 @@ func newRegistry() *syncRegistry {
 	return &syncRegistry{
 		running: make(map[string]map[string]int),
 		cleanup: make(map[string]map[string]int),
-		labeled: make(map[string]string),
+		labeled: make(map[string]map[string]string),
 		Mutex:   sync.Mutex{},
 	}
 }

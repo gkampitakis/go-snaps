@@ -242,7 +242,7 @@ func examineFiles(
 }
 
 func examineSnaps(
-	testIdLabelMappings map[string]string,
+	testIdLabelMappings map[string]map[string]string,
 	addedSnaps map[string]map[string]struct{},
 	used []string,
 	runOnly string,
@@ -273,7 +273,7 @@ func examineSnaps(
 			testIDs = append(testIDs, oldTestIDWithLabel)
 
 			// resolve the current full test snapshot id, based on the "old" one
-			currentTestIdWithLabel, ok := testIdLabelMappings[oldTestIDWithoutLabel]
+			currentTestIdWithLabel, ok := testIdLabelMappings[snapPath][oldTestIDWithoutLabel]
 
 			// remove any test snapshots whose test no longer exists
 			if !ok && !testSkipped(oldTestIDWithoutLabel, runOnly) {

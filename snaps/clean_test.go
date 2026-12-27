@@ -190,7 +190,7 @@ func TestExamineSnaps(t *testing.T) {
 		}
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile(used, map[string]string{
 				"TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 				"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1",
 				"TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -203,7 +203,7 @@ func TestExamineSnaps(t *testing.T) {
 				"TestAlpha - 2":             "TestAlpha - 2",
 				"TestBeta - 1":              "TestBeta - 1",
 				"TestAlpha - 1":             "TestAlpha - 1",
-			},
+			}),
 			nil,
 			used,
 			"",
@@ -227,7 +227,7 @@ func TestExamineSnaps(t *testing.T) {
 		}
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile(used, map[string]string{
 				"TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 				"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1",
 				// "TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -240,7 +240,7 @@ func TestExamineSnaps(t *testing.T) {
 				"TestAlpha - 2":             "TestAlpha - 2",
 				"TestBeta - 1":              "TestBeta - 1",
 				"TestAlpha - 1":             "TestAlpha - 1",
-			},
+			}),
 			nil,
 			used,
 			"",
@@ -274,7 +274,7 @@ func TestExamineSnaps(t *testing.T) {
 		}
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile(used, map[string]string{
 				// "TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 				"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1",
 				// "TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -287,7 +287,7 @@ func TestExamineSnaps(t *testing.T) {
 				"TestAlpha - 2": "TestAlpha - 2",
 				"TestBeta - 1":  "TestBeta - 1",
 				"TestAlpha - 1": "TestAlpha - 1",
-			},
+			}),
 			nil,
 			used,
 			"",
@@ -356,7 +356,7 @@ string hello world 2 2 1
 		}
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile(used, map[string]string{
 				"TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 				"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1",
 				"TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -369,7 +369,7 @@ string hello world 2 2 1
 				"TestAlpha - 2":             "TestAlpha - 2",
 				"TestBeta - 1":              "TestBeta - 1",
 				"TestAlpha - 1":             "TestAlpha - 1",
-			},
+			}),
 			nil,
 			used,
 			"",
@@ -408,7 +408,7 @@ string hello world 2 2 1
 			}
 
 			obsolete, isDirty, err := examineSnaps(
-				map[string]string{
+				inEachFile(used, map[string]string{
 					// "TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 					"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1",
 					// "TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -421,7 +421,7 @@ string hello world 2 2 1
 					"TestAlpha - 2": "TestAlpha - 2",
 					"TestBeta - 1":  "TestBeta - 1",
 					"TestAlpha - 1": "TestAlpha - 1",
-				},
+				}),
 				nil,
 				used,
 				"",
@@ -468,7 +468,7 @@ func TestExamineSnaps_WithLabels(t *testing.T) {
 		}
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile(used, map[string]string{
 				"TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 				"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1 - my snapshot",
 				"TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -478,7 +478,7 @@ func TestExamineSnaps_WithLabels(t *testing.T) {
 				"TestDir2_1/TestSimple - 1": "TestDir2_1/TestSimple - 1 - stdout",
 				"TestDir2_1/TestSimple - 3": "TestDir2_1/TestSimple - 3",
 				"TestDir2_1/TestSimple - 2": "TestDir2_1/TestSimple - 2 - stderr",
-			},
+			}),
 			nil,
 			used,
 			"",
@@ -502,7 +502,7 @@ func TestExamineSnaps_WithLabels(t *testing.T) {
 		}
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile(used, map[string]string{
 				"TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 				"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1 - my snapshot",
 				// "TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -512,7 +512,7 @@ func TestExamineSnaps_WithLabels(t *testing.T) {
 				"TestDir2_1/TestSimple - 1": "TestDir2_1/TestSimple - 1 - stdout",
 				"TestDir2_1/TestSimple - 3": "TestDir2_1/TestSimple - 3",
 				"TestDir2_1/TestSimple - 2": "TestDir2_1/TestSimple - 2 - stderr",
-			},
+			}),
 			nil,
 			used,
 			"",
@@ -554,7 +554,7 @@ func TestExamineSnaps_WithLabels(t *testing.T) {
 		}
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile(used, map[string]string{
 				// "TestDir1_3/TestSimple - 1": "TestDir1_3/TestSimple - 1",
 				"TestDir1_2/TestSimple - 1": "TestDir1_2/TestSimple - 1 - my snapshot",
 				// "TestDir1_3/TestSimple - 2": "TestDir1_3/TestSimple - 2",
@@ -564,7 +564,7 @@ func TestExamineSnaps_WithLabels(t *testing.T) {
 				"TestDir2_1/TestSimple - 1": "TestDir2_1/TestSimple - 1 - stdout",
 				"TestDir2_1/TestSimple - 3": "TestDir2_1/TestSimple - 3",
 				"TestDir2_1/TestSimple - 2": "TestDir2_1/TestSimple - 2 - stderr",
-			},
+			}),
 			nil,
 			used,
 			"",
@@ -646,10 +646,10 @@ int(2)
 		snapPath := test.CreateTempFile(t, mockSnap)
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile([]string{snapPath}, map[string]string{
 				"TestA - 1": "TestA - 1 - GET /users - admin",
 				"TestB - 1": "TestB - 1",
-			},
+			}),
 			nil,
 			[]string{snapPath},
 			"",
@@ -667,9 +667,9 @@ int(2)
 		snapPath := test.CreateTempFile(t, mockSnap)
 
 		obsolete, isDirty, err := examineSnaps(
-			map[string]string{
+			inEachFile([]string{snapPath}, map[string]string{
 				"TestB - 1": "TestB - 1",
-			},
+			}),
 			nil,
 			[]string{snapPath},
 			"",
@@ -724,7 +724,7 @@ int(3)
 		snapPath := test.CreateTempFile(t, mockSnap)
 
 		obsolete, isDirty, err := examineSnaps(
-			labels,
+			inEachFile([]string{snapPath}, labels),
 			map[string]map[string]struct{}{
 				snapPath: {"TestE - 1": {}, "TestA - 1": {}, "TestC - 1": {}},
 			},
@@ -774,7 +774,7 @@ int(6)
 		snapPath := test.CreateTempFile(t, buildMockSnap(slices.Concat(existing, added)))
 
 		_, _, err := examineSnaps(
-			labelsFor(existing, added),
+			inEachFile([]string{snapPath}, labelsFor(existing, added)),
 			map[string]map[string]struct{}{snapPath: setOf(added)},
 			[]string{snapPath},
 			"",
@@ -799,7 +799,7 @@ int(6)
 		snapPath := test.CreateTempFile(t, buildMockSnap(slices.Concat(existing, added)))
 
 		_, _, err := examineSnaps(
-			labelsFor(existing, added),
+			inEachFile([]string{snapPath}, labelsFor(existing, added)),
 			map[string]map[string]struct{}{snapPath: setOf(added)},
 			[]string{snapPath},
 			"",
@@ -828,7 +828,7 @@ int(6)
 		snapPath := test.CreateTempFile(t, mockSnap)
 
 		_, _, err := examineSnaps(
-			labels,
+			inEachFile([]string{snapPath}, labels),
 			map[string]map[string]struct{}{
 				snapPath: {"TestE - 1": {}, "TestA - 1": {}, "TestC - 1": {}},
 			},
@@ -860,7 +860,7 @@ int(1)
 		snapPath := test.CreateTempFile(t, unsortedSnap)
 
 		_, isDirty, err := examineSnaps(
-			labels,
+			inEachFile([]string{snapPath}, labels),
 			map[string]map[string]struct{}{
 				"some/other/file.snap": {"TestA - 1": {}},
 			},
@@ -932,6 +932,17 @@ func labelsFor(idSets ...[]string) map[string]string {
 	}
 
 	return labels
+}
+
+// inEachFile registers the same test ids for every one of the given snapshot files
+func inEachFile(snapPaths []string, labels map[string]string) map[string]map[string]string {
+	perFile := make(map[string]map[string]string, len(snapPaths))
+
+	for _, snapPath := range snapPaths {
+		perFile[snapPath] = labels
+	}
+
+	return perFile
 }
 
 func setOf(ids []string) map[string]struct{} {
@@ -1177,5 +1188,55 @@ func TestNaturalSort(t *testing.T) {
 		slices.SortFunc(items, naturalSort)
 
 		test.Equal(t, expected, items)
+	})
+}
+
+func TestExamineSnapsSameTestInMultipleFiles(t *testing.T) {
+	write := func(t *testing.T, name, content string) string {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), name)
+		test.NoError(t, os.WriteFile(path, []byte(content), 0o644))
+
+		return path
+	}
+
+	t.Run("should keep snapshots that have a different label in each file", func(t *testing.T) {
+		stdout := "\n[TestCmd - 1 - stdout]\nout\n---\n"
+		stderr := "\n[TestCmd - 1 - stderr]\nerr\n---\n"
+		stdoutPath := write(t, "stdout.snap", stdout)
+		stderrPath := write(t, "stderr.snap", stderr)
+
+		registry := newRegistry()
+		registry.getTestID(stdoutPath, "TestCmd", "stdout")
+		registry.getTestID(stderrPath, "TestCmd", "stderr")
+
+		obsolete, isDirty, err := examineSnaps(
+			registry.labeled, nil, []string{stdoutPath, stderrPath}, "", true, false,
+		)
+
+		test.NoError(t, err)
+		test.Equal(t, []string{}, obsolete)
+		test.False(t, isDirty)
+		test.Equal(t, stdout, test.GetFileContent(t, stdoutPath))
+		test.Equal(t, stderr, test.GetFileContent(t, stderrPath))
+	})
+
+	t.Run("should report a snapshot that moved to another file", func(t *testing.T) {
+		oldPath := write(
+			t, "old.snap", "\n[TestMoved - 1]\nvalue\n---\n\n[TestStays - 1]\nvalue\n---\n",
+		)
+		newPath := write(t, "new.snap", "\n[TestMoved - 1]\nvalue\n---\n")
+
+		registry := newRegistry()
+		registry.getTestID(newPath, "TestMoved", "")
+		registry.getTestID(oldPath, "TestStays", "")
+
+		obsolete, isDirty, err := examineSnaps(
+			registry.labeled, nil, []string{oldPath, newPath}, "", false, false,
+		)
+
+		test.NoError(t, err)
+		test.Equal(t, []string{"TestMoved - 1"}, obsolete)
+		test.True(t, isDirty)
 	})
 }
