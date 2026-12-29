@@ -75,11 +75,11 @@ func (s inlineStore) get() (string, int, error) {
 }
 
 func (s inlineStore) add(snapshot string) error {
-	return upsertInlineSnapshot(s.file, s.line, snapshot)
+	return upsertInlineSnapshot(s.file, s.line, snapshot, s.prev)
 }
 
 func (s inlineStore) update(snapshot string) error {
-	return upsertInlineSnapshot(s.file, s.line, snapshot)
+	return upsertInlineSnapshot(s.file, s.line, snapshot, s.prev)
 }
 
 func (s inlineStore) relPath() string {
